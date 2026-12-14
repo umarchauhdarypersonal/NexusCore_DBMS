@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusCore DBMS — Banking Database Administration & Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dbdark: '#0b1120',
+                        dbcard: '#111827',
+                        dbborder: '#1f2937',
+                        accent: '#3b82f6'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .ios-glass {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+        }
+        html.dark .ios-glass {
+            background: rgba(17, 24, 39, 0.74);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+        }
+        .ios-input {
+            transition: all 0.2s ease;
+        }
+        .ios-input:focus {
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.22);
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+
+        /* Premium iOS-inspired banking shell */
+        .ios-glass {
+            background: rgba(255,255,255,.68);
+            border: 1px solid rgba(255,255,255,.62);
+            box-shadow: 0 28px 90px rgba(15,23,42,.22), inset 0 1px 0 rgba(255,255,255,.55);
+            backdrop-filter: blur(34px) saturate(190%);
+            -webkit-backdrop-filter: blur(34px) saturate(190%);
+        }
+        html.dark .ios-glass {
+            background: rgba(15,23,42,.68);
+            border-color: rgba(255,255,255,.13);
+            box-shadow: 0 28px 90px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+        }
+        .login-orb { position:absolute; border-radius:9999px; filter:blur(2px); pointer-events:none; }
+        .ios-input { border:1px solid rgba(148,163,184,.35); transition:all .22s ease; }
+        .ios-input:focus { outline:none; border-color:#60a5fa; box-shadow:0 0 0 4px rgba(59,130,246,.18),0 8px 24px rgba(37,99,235,.10); }
+        .bank-card { background:linear-gradient(135deg,#101d3a 0%,#1d4ed8 55%,#6d5dfc 100%); position:relative; overflow:hidden; }
+        .bank-card:after { content:""; position:absolute; width:240px;height:240px;border:1px solid rgba(255,255,255,.18);border-radius:50%;right:-65px;top:-110px;box-shadow:0 0 0 25px rgba(255,255,255,.04),0 0 0 55px rgba(255,255,255,.035); }
+        .soft-panel { box-shadow:0 8px 28px rgba(15,23,42,.045); }
+        .nav-btn { letter-spacing:-.01em; }
+        .table-wrap { overflow-x:auto; }
+        @media (prefers-reduced-motion:no-preference) {
+          .login-card { animation:loginIn .65s cubic-bezier(.2,.8,.2,1) both; }
+          @keyframes loginIn { from{opacity:0;transform:translateY(18px) scale(.985)} to{opacity:1;transform:translateY(0) scale(1)} }
+        }
+
+
+        /* NexusCore professional banking UI refresh */
+        :root { color-scheme: light; }
+        html.dark { color-scheme: dark; }
+        body { background: #f4f6f9; }
+        html.dark body { background: #0b1220; }
+        .ios-glass { background: #fff !important; border: 1px solid #e5eaf1 !important; box-shadow: 0 18px 55px rgba(15,23,42,.12) !important; backdrop-filter: none !important; }
+        html.dark .ios-glass { background: #111c2e !important; border-color: #263449 !important; box-shadow: 0 18px 55px rgba(0,0,0,.28) !important; }
+        .login-orb { display: none; }
+        #login-screen { background: #f3f6fa !important; }
+        html.dark #login-screen { background: #0b1220 !important; }
+        #login-screen > .absolute.inset-0 { background: linear-gradient(135deg,#f3f6fa,#e9eef5) !important; }
+        html.dark #login-screen > .absolute.inset-0 { background: linear-gradient(135deg,#0b1220,#111c2e) !important; }
+        .login-card { border-radius: 18px !important; }
+        #app-shell aside { background: #101b2b; color: #dbe4ef; border-color: #243247; }
+        #app-shell aside .border-slate-200, #app-shell aside .dark\:border-dbborder { border-color: #263449 !important; }
+        #app-shell aside .nav-btn { color: #aebbd0; border-radius: 9px; }
+        #app-shell aside .nav-btn:hover { background: #1a2a40; color: #fff; }
+        #app-shell aside .nav-btn.bg-blue-600 { background: #2457a6 !important; box-shadow: none !important; color: #fff !important; }
+        #app-shell header { box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+        .dashboard-panel { background: #fff; border: 1px solid #e5eaf1; border-radius: 14px; padding: 20px; box-shadow: 0 2px 8px rgba(15,23,42,.035); min-width: 0; }
+        html.dark .dashboard-panel { background: #111c2e; border-color: #263449; box-shadow: none; }
+        .panel-kicker { font: 600 9px 'JetBrains Mono',monospace; letter-spacing: .12em; color: #8190a5; background: #f1f4f8; border-radius: 5px; padding: 5px 7px; }
+        html.dark .panel-kicker { background: #1b2a40; color: #9aabc1; }
+        .chart-frame { height: 260px; position: relative; min-width: 0; }
+        .chart-frame canvas { width: 100% !important; height: 100% !important; }
+        .chart-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; text-align: center; color: #64748b; font-size: 12px; pointer-events: none; }
+        .chart-empty span { font-size: 10px; color: #94a3b8; max-width: 220px; line-height: 1.5; }
+        .chart-empty.hidden { display: none; }
+        input, select, textarea { max-width: 100%; }
+        button { transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+        table th { white-space: nowrap; font-weight: 600; }
+        table td { vertical-align: middle; }
+        @media (max-width: 1023px) {
+          #app-shell aside { max-height: 44vh; overflow-y: auto; }
+          #app-shell aside nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+          #app-shell aside nav > div { grid-column: 1 / -1; }
+          .chart-frame { height: 235px; }
+        }
+        @media (max-width: 520px) {
+          #app-shell aside nav { grid-template-columns: 1fr 1fr; }
+          main { padding: 14px !important; }
+          .dashboard-panel { padding: 15px; }
+        }
+
+    
+        /* ===== NexusCore visual polish: premium banking workspace ===== */
+        :root {
+          --nc-bg: #f3f6fb;
+          --nc-surface: #ffffff;
+          --nc-border: #e3eaf3;
+          --nc-ink: #142238;
+          --nc-muted: #718198;
+          --nc-blue: #2563eb;
+          --nc-teal: #0f9f91;
+        }
+        html.dark { --nc-bg:#081321; --nc-surface:#101e31; --nc-border:#24364d; --nc-ink:#e8eff8; --nc-muted:#9aabc0; }
+        html, body { min-height:100%; }
+        body { background:var(--nc-bg) !important; color:var(--nc-ink); letter-spacing:-.012em; }
+        #app-shell { background:var(--nc-bg); }
+        #app-shell aside {
+          width:272px; min-width:272px; background:linear-gradient(180deg,#101f35 0%,#0b1729 100%) !important;
+          border-right:1px solid #243750 !important; color:#e6eef8; box-shadow:10px 0 35px rgba(4,15,30,.08);
+        }
+        #app-shell aside > div:first-child > div:first-child { padding:20px 18px !important; border-color:#263a54 !important; }
+        #app-shell aside > div:first-child > div:first-child .w-9 { width:42px;height:42px;border-radius:14px;background:linear-gradient(140deg,#3b82f6,#14b8a6);box-shadow:0 8px 22px rgba(37,99,235,.28); }
+        #app-shell aside nav { padding:14px 12px !important; }
+        #app-shell aside nav .nav-btn { min-height:42px; padding:10px 12px !important; color:#b7c6d9 !important; border:1px solid transparent; border-radius:11px !important; font-size:12px; transition:all .18s ease; }
+        #app-shell aside nav .nav-btn i { color:#8298b5; font-size:13px; }
+        #app-shell aside nav .nav-btn:hover { background:rgba(148,177,215,.10) !important; border-color:rgba(148,177,215,.12); color:#fff !important; transform:translateX(2px); }
+        #app-shell aside nav .nav-btn.bg-blue-600, #app-shell aside nav .nav-btn.active { background:linear-gradient(100deg,rgba(37,99,235,.34),rgba(20,184,166,.12)) !important; border-color:rgba(96,165,250,.25) !important; color:#fff !important; box-shadow:inset 3px 0 #60a5fa; }
+        #app-shell aside nav .nav-btn.bg-blue-600 i { color:#7dd3fc !important; }
+        #app-shell aside nav .uppercase { color:#7188a5 !important; padding-top:20px !important; }
+        #app-shell aside > div:last-child { border-color:#263a54 !important; padding:14px !important; }
+        #app-shell header { position:sticky;top:0;z-index:30;height:72px !important; padding-left:28px !important;padding-right:28px !important; background:rgba(255,255,255,.92) !important; border-color:var(--nc-border) !important; backdrop-filter:blur(16px); }
+        html.dark #app-shell header { background:rgba(16,30,49,.92) !important; }
+        #app-shell header > div:first-child > span { border:1px solid rgba(59,130,246,.14); }
+        main { padding:28px !important; max-width:1720px; width:100%; margin:0 auto; }
+        .dashboard-panel, .ios-glass {
+          background:var(--nc-surface) !important; border:1px solid var(--nc-border) !important; border-radius:17px !important;
+          box-shadow:0 5px 22px rgba(17,35,61,.045) !important; transition:box-shadow .2s ease,border-color .2s ease,transform .2s ease;
+        }
+        .dashboard-panel:hover { box-shadow:0 12px 32px rgba(17,35,61,.075) !important; border-color:#cbd9eb !important; }
+        html.dark .dashboard-panel:hover { border-color:#38516e !important; box-shadow:0 12px 32px rgba(0,0,0,.20) !important; }
+        .dashboard-panel h2, .dashboard-panel h3 { letter-spacing:-.035em; }
+        .panel-kicker { border:1px solid var(--nc-border); letter-spacing:.13em; }
+        .bank-card { border-radius:18px !important; box-shadow:0 15px 32px rgba(37,99,235,.18); }
+        input, select, textarea { border-radius:11px !important; }
+        input:focus, select:focus, textarea:focus { outline:none; border-color:#60a5fa !important; box-shadow:0 0 0 3px rgba(59,130,246,.13) !important; }
+        button { border-radius:10px; }
+        button:focus-visible { outline:3px solid rgba(96,165,250,.45); outline-offset:2px; }
+        table { border-collapse:separate; border-spacing:0; width:100%; }
+        table thead th { background:rgba(148,163,184,.09); color:var(--nc-muted); font-size:10px; text-transform:uppercase; letter-spacing:.09em; padding:12px 14px; }
+        table tbody td { padding:13px 14px; border-bottom:1px solid var(--nc-border); font-size:12px; }
+        table tbody tr:last-child td { border-bottom:0; }
+        table tbody tr:hover td { background:rgba(59,130,246,.035); }
+        html.dark table thead th { background:#172940; }
+        .chart-frame { height:280px; }
+        #login-screen { background:#071426 !important; }
+        #login-screen > .absolute.inset-0 { background:radial-gradient(circle at 18% 18%,rgba(37,99,235,.32),transparent 34%),radial-gradient(circle at 82% 78%,rgba(20,184,166,.20),transparent 35%),linear-gradient(135deg,#071426,#0e1d34) !important; }
+        #login-screen .login-card { background:rgba(16,30,49,.88) !important; border:1px solid rgba(148,180,220,.22) !important; color:#edf5ff; box-shadow:0 28px 90px rgba(0,0,0,.38) !important; backdrop-filter:blur(20px) !important; }
+        #login-screen .login-card h1, #login-screen .login-card h2 { color:#f4f8ff; }
+        #login-screen .login-card label { color:#a9bad0 !important; }
+        #login-screen .login-card input { background:#0a1729 !important; border-color:#2a405d !important; color:#f8fbff !important; }
+        #login-screen .login-card input::placeholder { color:#71849d; }
+        #login-screen .login-card .text-slate-500, #login-screen .login-card .text-slate-400 { color:#9aabc0 !important; }
+        #login-screen .login-card button[type=submit] { background:linear-gradient(100deg,#2563eb,#0f9f91) !important; box-shadow:0 12px 28px rgba(37,99,235,.25) !important; }
+        @media (max-width:1023px) {
+          #app-shell aside { width:100%;min-width:0; }
+          #app-shell header { position:relative;padding:12px 16px !important;height:auto !important;min-height:64px; }
+          main { padding:18px !important; }
+        }
+        @media (max-width:520px) {
+          main { padding:12px !important; }
+          .dashboard-panel { padding:15px !important; border-radius:14px !important; }
+          .chart-frame { height:220px; }
+        }
+
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-dbdark dark:text-slate-100 antialiased selection:bg-blue-500 selection:text-white transition-colors duration-200">
+
+    <!-- iOS GLASSMORPHISM LOGIN GATEWAY (NO HINTS / NO AUTO-FILL) -->
+    <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4 bg-[#eaf0fb] dark:bg-[#070d1b]">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_15%_15%,rgba(96,165,250,.28),transparent_38%),radial-gradient(ellipse_at_85%_80%,rgba(129,140,248,.25),transparent_42%)]"></div>
+        <div class="login-orb w-72 h-72 bg-blue-400/25 -top-24 -left-20"></div>
+        <div class="login-orb w-96 h-96 bg-indigo-400/20 -bottom-40 -right-24"></div>
+        <div class="relative z-10 w-full max-w-[440px]">
+        <div class="login-card ios-glass w-full rounded-[2rem] border border-white/60 dark:border-white/10 shadow-2xl p-7 sm:p-9">
+            <div class="flex flex-col items-center text-center mb-7">
+                <div class="w-16 h-16 rounded-[1.35rem] bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-600 flex items-center justify-center text-white text-2xl shadow-xl shadow-blue-600/30 mb-4">
+                    <i class="fa-solid fa-landmark-dome"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">NexusCore DBMS</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Banking operations · Secure administration</p>
+                <div class="mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-semibold tracking-wide text-emerald-700 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> SECURE ACCESS PORTAL</div>
+            </div>
+
+            <form id="login-form" onsubmit="handleLogin(event)" autocomplete="off" class="space-y-4">
+                <div class="text-center mb-5"><h2 class="text-lg font-semibold tracking-tight">Welcome back</h2><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in to continue to your workspace</p></div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Email Address</label>
+                    <input type="email" id="login-email" required autocomplete="off" autocapitalize="none" spellcheck="false"
+                        class="ios-input w-full px-4 py-3.5 rounded-2xl bg-white/65 dark:bg-slate-950/45 border border-slate-200/80 dark:border-white/10 text-sm placeholder:text-slate-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Password</label>
+                    <input type="password" id="login-password" required autocomplete="new-password"
+                        class="ios-input w-full px-4 py-3.5 rounded-2xl bg-white/65 dark:bg-slate-950/45 border border-slate-200/80 dark:border-white/10 text-sm placeholder:text-slate-400">
+                </div>
+
+                <div id="login-error-box" class="hidden p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-400 text-xs font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Authentication failed. Invalid email or password.</span>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-blue-600 to-indigo-600 hover:brightness-110 active:scale-[0.99] text-white font-semibold text-sm shadow-xl shadow-blue-600/25 transition">
+                    Sign In <i class="fa-solid fa-arrow-right-long ml-2"></i>
+                </button>
+                <div class="flex items-center justify-center gap-2 pt-2 text-[10px] text-slate-500 dark:text-slate-400"><i class="fa-solid fa-shield-halved"></i> Protected session · Role-based access</div>
+            </form>
+        </div>
+        <p class="text-center text-[10px] text-slate-500 dark:text-slate-500 mt-5 relative z-10">NexusCore Banking Suite · Demo environment</p>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION SHELL -->
+    <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
+        <!-- SIDEBAR -->
+        <aside class="w-full lg:w-64 bg-white dark:bg-dbcard border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-dbborder flex flex-col justify-between shrink-0">
+            <div>
+                <div class="p-4 border-b border-slate-200 dark:border-dbborder flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white">
+                            <i class="fa-solid fa-database"></i>
+                        </div>
+                        <div>
+                            <div class="font-bold text-sm leading-tight">NexusCore</div>
+                            <div id="db-mode-badge" class="text-[10px] font-mono text-emerald-500">SQLITE / LOCAL</div>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="p-3 space-y-1 text-sm">
+                    <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-chart-line w-4"></i> Overview & Graphs
+                    </button>
+                    <button onclick="switchTab('accounts')" data-tab="accounts" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-users w-4"></i> Customers & Accounts
+                    </button>
+                    <button onclick="switchTab('transactions')" data-tab="transactions" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-right-left w-4"></i> ACID Transactions
+                    </button>
+                    <button onclick="switchTab('loans')" data-tab="loans" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-car w-4"></i> Auto & Term Loans
+                    </button>
+                    <button onclick="switchTab('complaints')" data-tab="complaints" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-headset w-4"></i> Complaints Desk
+                    </button>
+                    <button onclick="switchTab('staff')" data-tab="staff" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-user-shield w-4"></i> Staff & RBAC
+                    </button>
+                    <button onclick="switchTab('sqlconsole')" data-tab="sqlconsole" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-terminal w-4"></i> SQL Console & Schema
+                    </button>
+                    <button onclick="switchTab('audit')" data-tab="audit" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition">
+                        <i class="fa-solid fa-shield-halved w-4"></i> Audit Logs
+                    </button>
+                    <div class="px-3 pt-4 pb-1 text-[9px] font-bold tracking-[.18em] text-slate-400 uppercase">Banking services</div>
+                    <button onclick="switchTab('cards')" data-tab="cards" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-regular fa-credit-card w-4"></i> Cards Management</button>
+                    <button onclick="switchTab('beneficiaries')" data-tab="beneficiaries" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-solid fa-address-book w-4"></i> Beneficiaries</button>
+                    <button onclick="switchTab('deposits')" data-tab="deposits" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-solid fa-piggy-bank w-4"></i> Fixed Deposits</button>
+                    <button onclick="switchTab('compliance')" data-tab="compliance" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-solid fa-scale-balanced w-4"></i> KYC & Compliance</button>
+                    <button onclick="switchTab('reports')" data-tab="reports" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-solid fa-file-invoice w-4"></i> Statements & Reports</button>
+                    <button onclick="switchTab('branches')" data-tab="branches" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-solid fa-building-columns w-4"></i> Branch Network</button>
+                    <button onclick="switchTab('security')" data-tab="security" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition"><i class="fa-solid fa-lock w-4"></i> Security Center</button>
+                </nav>
+            </div>
+
+            <!-- ONLINE / OFFLINE SYNC & RESET -->
+            <div class="p-3 border-t border-slate-200 dark:border-dbborder space-y-2">
+                <button onclick="toggleNetworkMode()" id="network-toggle-btn" class="w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-between bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                    <span class="flex items-center gap-2"><i class="fa-solid fa-wifi"></i> <span id="network-status-text">ONLINE</span></span>
+                    <span class="font-mono text-[10px]">SYNC</span>
+                </button>
+                <div id="offline-queue-banner" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 flex items-center justify-between">
+                    <span>Queued: <strong id="offline-queue-count">0</strong></span>
+                    <button onclick="syncOfflineQueue()" class="underline font-semibold">Flush</button>
+                </div>
+                <button onclick="resetDemoDatabase()" class="w-full py-2 px-3 rounded-xl text-xs font-medium text-slate-500 hover:text-rose-500 hover:bg-rose-500/10 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Local DB
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- TOP BAR -->
+            <header class="h-16 bg-white dark:bg-dbcard border-b border-slate-200 dark:border-dbborder px-4 lg:px-6 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 text-xs font-mono font-semibold flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        Live Stream: <span id="stream-countdown">35s</span>
+                    </span>
+                    <button onclick="toggleDynamicStream()" id="stream-toggle-btn" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">
+                        Enable Demo Stream
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <div id="header-user-name" class="text-xs font-semibold">Guest</div>
+                        <div id="header-user-role" class="text-[10px] font-mono text-blue-500">UNAUTHENTICATED</div>
+                    </div>
+                    <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800" title="Toggle Theme">
+                        <i id="theme-icon" class="fa-solid fa-sun text-amber-400"></i>
+                    </button>
+                    <button onclick="logoutUser()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 hover:bg-rose-500/25 text-xs font-semibold">
+                        Logout
+                    </button>
+                </div>
+            </header>
+
+            <!-- TAB PANELS -->
+            <main class="p-4 lg:p-6 space-y-6 flex-1">
+                <!-- 1. OVERVIEW & GRAPHS -->
+                <section id="tab-overview" class="tab-panel space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="p-4 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Total Vault Liquidity</div>
+                            <div id="kpi-liquidity" class="text-xl font-bold font-mono mt-1 text-emerald-600 dark:text-emerald-400">PKR 0</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Active Accounts</div>
+                            <div id="kpi-accounts" class="text-xl font-bold font-mono mt-1">0</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Committed Transactions</div>
+                            <div id="kpi-txns" class="text-xl font-bold font-mono mt-1 text-blue-600 dark:text-blue-400">0</div>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">Active Loan Portfolio</div>
+                            <div id="kpi-loans" class="text-xl font-bold font-mono mt-1 text-amber-600 dark:text-amber-400">PKR 0</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 dashboard-panel">
+                            <div class="flex items-start justify-between gap-3 mb-3"><div><h3 class="text-sm font-semibold">Transaction volume by type</h3><p class="text-[11px] text-slate-500 mt-1">Committed transactions · PKR</p></div><span class="panel-kicker">LEDGER</span></div>
+                            <div class="chart-frame"><canvas id="cashflowChart" role="img" aria-label="Committed transaction volume grouped by type"></canvas><div id="cashflow-empty" class="chart-empty hidden">No committed transactions yet<span>Activity will appear here after the first transaction is posted.</span></div></div>
+                        </div>
+                        <div class="dashboard-panel">
+                            <div class="flex items-start justify-between gap-3 mb-3"><div><h3 class="text-sm font-semibold">Loan portfolio mix</h3><p class="text-[11px] text-slate-500 mt-1">Outstanding principal · PKR</p></div><span class="panel-kicker">CREDIT</span></div>
+                            <div class="chart-frame"><canvas id="loanPieChart" role="img" aria-label="Outstanding loan portfolio by loan type"></canvas><div id="loan-empty" class="chart-empty hidden">No active loans yet<span>Loan distribution will appear when loans are recorded.</span></div></div>
+                        </div>
+                    </div>
+
+                    <div class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                        <h3 class="text-sm font-semibold mb-3">Recent Ledger Activity</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                    <tr>
+                                        <th class="py-2 pr-3">Txn ID</th>
+                                        <th class="py-2 px-3">Type</th>
+                                        <th class="py-2 px-3">From → To</th>
+                                        <th class="py-2 px-3">Amount</th>
+                                        <th class="py-2 px-3">Status</th>
+                                        <th class="py-2 pl-3">Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="overview-recent-txns" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. CUSTOMERS & ACCOUNTS -->
+                <section id="tab-accounts" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <form onsubmit="handleCreateUserAccount(event)" class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm space-y-3">
+                            <h3 class="text-sm font-semibold">Open Customer & Bank Account</h3>
+                            <input id="cust-name" required placeholder="Customer Full Name" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <input id="cust-cnic" required placeholder="CNIC (e.g. 42101-1234567-1)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <input id="cust-phone" required placeholder="Phone (e.g. 0300-1234567)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <select id="acc-type" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="SAVINGS">SAVINGS</option>
+                                <option value="CURRENT">CURRENT</option>
+                            </select>
+                            <select id="acc-branch" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="BR-KHI-01">BR-KHI-01 (Karachi Main)</option>
+                                <option value="BR-LHR-02">BR-LHR-02 (Lahore Gulberg)</option>
+                                <option value="BR-ISB-03">BR-ISB-03 (Islamabad Blue Area)</option>
+                            </select>
+                            <input id="acc-deposit" type="number" min="500" step="100" required placeholder="Initial Deposit (PKR)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Create Account</button>
+                        </form>
+
+                        <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <h3 class="text-sm font-semibold mb-3">Accounts & Customer Join Table</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                        <tr>
+                                            <th class="py-2 pr-2">Account</th>
+                                            <th class="py-2 px-2">Customer / CNIC</th>
+                                            <th class="py-2 px-2">Branch / Type</th>
+                                            <th class="py-2 px-2">Balance</th>
+                                            <th class="py-2 px-2">Status</th>
+                                            <th class="py-2 pl-2">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="accounts-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. ACID TRANSACTIONS -->
+                <section id="tab-transactions" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <form onsubmit="handleTransaction(event)" class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm space-y-3">
+                            <h3 class="text-sm font-semibold">Execute ACID Transaction</h3>
+                            <select id="txn-type" onchange="toggleTransferFields()" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="TRANSFER">FUND TRANSFER</option>
+                                <option value="DEPOSIT">CASH DEPOSIT</option>
+                                <option value="WITHDRAWAL">CASH WITHDRAWAL</option>
+                            </select>
+                            <div>
+                                <label id="txn-from-label" class="block text-[11px] text-slate-500 mb-1">Source Account</label>
+                                <select id="txn-from-acc" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono"></select>
+                            </div>
+                            <div id="txn-to-wrapper">
+                                <label class="block text-[11px] text-slate-500 mb-1">Destination Account</label>
+                                <select id="txn-to-acc" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono"></select>
+                            </div>
+                            <input id="txn-amount" type="number" min="1" step="any" required placeholder="Amount (PKR)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <label class="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 cursor-pointer pt-1">
+                                <input type="checkbox" id="simulate-failure" class="rounded">
+                                <span>Simulate Network Crash (Test ROLLBACK)</span>
+                            </label>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Run Transaction</button>
+                        </form>
+
+                        <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <h3 class="text-sm font-semibold mb-3">All Transactions (Committed, Queued & Rolled Back)</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                        <tr>
+                                            <th class="py-2 pr-2">Txn ID</th>
+                                            <th class="py-2 px-2">Type</th>
+                                            <th class="py-2 px-2">Route</th>
+                                            <th class="py-2 px-2">Amount</th>
+                                            <th class="py-2 px-2">Status</th>
+                                            <th class="py-2 pl-2">Timestamp</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="all-txns-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. AUTO & TERM LOANS -->
+                <section id="tab-loans" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <form onsubmit="handleCreateLoan(event)" class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm space-y-3">
+                            <h3 class="text-sm font-semibold">Disburse Automobile / Term Loan</h3>
+                            <select id="loan-acc-id" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono"></select>
+                            <select id="loan-type" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="AUTO_FINANCE">AUTO_FINANCE (Car Loan)</option>
+                                <option value="PERSONAL_TERM">PERSONAL_TERM Loan</option>
+                            </select>
+                            <input id="loan-asset" required placeholder="Vehicle / Collateral (e.g. Honda Civic 2026)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <input id="loan-principal" type="number" min="10000" step="1000" required placeholder="Loan Amount (PKR)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <input id="loan-tenure" type="number" min="6" max="84" value="48" required placeholder="Tenure (Months)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Approve & Credit Loan</button>
+                        </form>
+
+                        <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <h3 class="text-sm font-semibold mb-3">Active Loans & EMI Repayment</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                        <tr>
+                                            <th class="py-2 pr-2">Loan ID</th>
+                                            <th class="py-2 px-2">Account / Asset</th>
+                                            <th class="py-2 px-2">Remaining</th>
+                                            <th class="py-2 px-2">Status</th>
+                                            <th class="py-2 pl-2">EMI Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="loans-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5. COMPLAINTS DESK -->
+                <section id="tab-complaints" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <form onsubmit="handleCreateComplaint(event)" class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm space-y-3">
+                            <h3 class="text-sm font-semibold">Log Customer Complaint</h3>
+                            <select id="comp-acc-id" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-mono"></select>
+                            <select id="comp-category" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="ATM_DISPENSE">ATM Dispense Issue</option>
+                                <option value="FUND_TRANSFER">Fund Transfer Delay</option>
+                                <option value="CARD_BLOCK">Debit Card Dispute</option>
+                                <option value="LOAN_QUERY">Loan / EMI Query</option>
+                            </select>
+                            <select id="comp-priority" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="HIGH">HIGH</option>
+                                <option value="MEDIUM">MEDIUM</option>
+                                <option value="LOW">LOW</option>
+                            </select>
+                            <textarea id="comp-desc" rows="3" required placeholder="Describe complaint details..." class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></textarea>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Submit Ticket</button>
+                        </form>
+
+                        <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <h3 class="text-sm font-semibold mb-3">Support Tickets</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                        <tr>
+                                            <th class="py-2 pr-2">Ticket</th>
+                                            <th class="py-2 px-2">Account / Issue</th>
+                                            <th class="py-2 px-2">Priority</th>
+                                            <th class="py-2 px-2">Status</th>
+                                            <th class="py-2 pl-2">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="complaints-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. STAFF & RBAC MANAGEMENT (ADD / MOVE / REMOVE) -->
+                <section id="tab-staff" class="tab-panel hidden space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <form onsubmit="handleAddStaff(event)" class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm space-y-3">
+                            <h3 class="text-sm font-semibold">Add Staff Member (SYS_DBA)</h3>
+                            <input id="stf-name" required placeholder="Full Name" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <input id="stf-email" type="email" required placeholder="Work Email (e.g. ali@dbms.pk)" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <input id="stf-pass" type="password" required placeholder="Initial Password" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                            <select id="stf-role" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="TELLER">TELLER</option>
+                                <option value="MANAGER">MANAGER</option>
+                                <option value="AUDITOR">AUDITOR</option>
+                                <option value="SYS_DBA">SYS_DBA</option>
+                            </select>
+                            <select id="stf-branch" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">
+                                <option value="HQ-KHI">HQ-KHI</option>
+                                <option value="BR-KHI-01">BR-KHI-01</option>
+                                <option value="BR-LHR-02">BR-LHR-02</option>
+                                <option value="BR-ISB-03">BR-ISB-03</option>
+                            </select>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold">Hire & Assign Role</button>
+                        </form>
+
+                        <div class="lg:col-span-2 p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                            <h3 class="text-sm font-semibold mb-3">Staff Directory — Move Role / Branch or Remove</h3>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                        <tr>
+                                            <th class="py-2 pr-2">Staff</th>
+                                            <th class="py-2 px-2">Position (Role)</th>
+                                            <th class="py-2 px-2">Branch</th>
+                                            <th class="py-2 pl-2">Remove</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="staff-table-body" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. SQL CONSOLE & SCHEMA -->
+                <section id="tab-sqlconsole" class="tab-panel hidden space-y-6">
+                    <div class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-semibold">Read-Only SQL Query Inspector</h3>
+                            <div class="flex flex-wrap gap-1.5 text-[11px] font-mono">
+                                <button onclick="setSampleSql('SHOW TABLES')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">SHOW TABLES</button>
+                                <button onclick="setSampleSql('SELECT * FROM accounts')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">SELECT accounts</button>
+                                <button onclick="setSampleSql('SELECT * FROM transactions')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">SELECT transactions</button>
+                            </div>
+                        </div>
+                        <textarea id="sql-input" rows="3" class="w-full p-3 rounded-xl font-mono text-xs bg-slate-950 text-emerald-400 border border-slate-800">SELECT * FROM accounts</textarea>
+                        <button onclick="executeSqlQuery()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Execute Query</button>
+                        <div id="sql-result-box" class="overflow-x-auto pt-2 text-xs font-mono"></div>
+                    </div>
+                </section>
+
+                <!-- 8. AUDIT LOGS -->
+                <section id="tab-audit" class="tab-panel hidden">
+                    <div class="p-5 rounded-2xl bg-white dark:bg-dbcard border border-slate-200/80 dark:border-dbborder shadow-sm">
+                        <h3 class="text-sm font-semibold mb-3">Immutable Database Trigger & Audit Trail</h3>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="border-b border-slate-200 dark:border-slate-700 text-slate-500">
+                                    <tr>
+                                        <th class="py-2 pr-2">Log ID</th>
+                                        <th class="py-2 px-2">Event</th>
+                                        <th class="py-2 px-2">Table</th>
+                                        <th class="py-2 px-2">Actor</th>
+                                        <th class="py-2 px-2">Details</th>
+                                        <th class="py-2 pl-2">Time</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="audit-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 font-mono"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CARDS MANAGEMENT -->
+                <section id="tab-cards" class="tab-panel hidden space-y-5">
+                    <div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-bold">Cards management</h2><p class="text-xs text-slate-500 mt-1">Issue, freeze and manage customer debit cards</p></div><span class="text-xs rounded-full bg-blue-500/10 text-blue-600 px-3 py-1.5">Demo controls</span></div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div class="bank-card text-white rounded-3xl p-6 min-h-48 shadow-xl"><div class="relative z-10 flex justify-between"><span class="text-xs tracking-widest text-white/75">NEXUSCORE DEBIT</span><i class="fa-brands fa-cc-visa text-3xl"></i></div><div class="relative z-10 mt-8 text-lg tracking-[.2em] font-mono">•••• •••• •••• 4821</div><div class="relative z-10 flex justify-between mt-5 text-[10px] uppercase tracking-widest"><span>Cardholder<br><b class="text-xs">Sample Customer</b></span><span>Valid thru<br><b class="text-xs">12/29</b></span></div></div>
+                        <form onsubmit="issueBankCard(event)" class="lg:col-span-2 bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5 space-y-3 soft-panel">
+                            <h3 class="font-semibold text-sm">Issue a new card</h3><select id="card-account" required class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"></select>
+                            <div class="grid sm:grid-cols-2 gap-3"><select id="card-type" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"><option>DEBIT</option><option>PREPAID</option></select><select id="card-network" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"><option>VISA</option><option>MASTERCARD</option></select></div>
+                            <button class="px-4 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Issue card</button>
+                        </form>
+                    </div>
+                    <div class="bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5"><h3 class="font-semibold text-sm mb-3">Issued cards</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="text-slate-500 border-b"><tr><th class="p-2">Card ID</th><th class="p-2">Account</th><th class="p-2">Type / Network</th><th class="p-2">Status</th><th class="p-2">Action</th></tr></thead><tbody id="cards-table-body"></tbody></table></div></div>
+                </section>
+                <!-- BENEFICIARIES -->
+                <section id="tab-beneficiaries" class="tab-panel hidden space-y-5">
+                    <div><h2 class="text-xl font-bold">Beneficiary directory</h2><p class="text-xs text-slate-500 mt-1">Maintain trusted payees for domestic transfers</p></div>
+                    <div class="grid lg:grid-cols-3 gap-5"><form onsubmit="addBeneficiary(event)" class="bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5 space-y-3"><h3 class="font-semibold text-sm">Add beneficiary</h3><input id="ben-name" required placeholder="Beneficiary name" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"><input id="ben-bank" required placeholder="Bank name" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"><input id="ben-iban" required placeholder="IBAN / Account number" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"><select id="ben-account" required class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"></select><button class="w-full p-3 rounded-xl bg-blue-600 text-white text-xs font-semibold">Save beneficiary</button></form><div class="lg:col-span-2 bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5"><h3 class="font-semibold text-sm mb-3">Saved beneficiaries</h3><div id="beneficiaries-list" class="space-y-2"></div></div></div>
+                </section>
+                <!-- FIXED DEPOSITS -->
+                <section id="tab-deposits" class="tab-panel hidden space-y-5">
+                    <div><h2 class="text-xl font-bold">Term & fixed deposits</h2><p class="text-xs text-slate-500 mt-1">Create demo deposit placements and track maturity</p></div>
+                    <div class="grid lg:grid-cols-3 gap-5"><form onsubmit="createFixedDeposit(event)" class="bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5 space-y-3"><h3 class="font-semibold text-sm">Open fixed deposit</h3><select id="fd-account" required class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"></select><input id="fd-amount" type="number" min="1000" required placeholder="Placement amount (PKR)" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"><select id="fd-tenure" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="24">24 months</option></select><input id="fd-rate" type="number" min="0" max="100" step=".1" value="10" required placeholder="Annual indicative rate (%)" class="w-full p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border text-xs"><button class="w-full p-3 rounded-xl bg-blue-600 text-white text-xs font-semibold">Create placement</button></form><div class="lg:col-span-2 bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5"><h3 class="font-semibold text-sm mb-3">Deposit portfolio</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="text-slate-500 border-b"><tr><th class="p-2">FD ID</th><th class="p-2">Account</th><th class="p-2">Principal</th><th class="p-2">Tenure</th><th class="p-2">Maturity</th><th class="p-2">Status</th></tr></thead><tbody id="fd-table-body"></tbody></table></div></div></div>
+                </section>
+                <!-- KYC / COMPLIANCE -->
+                <section id="tab-compliance" class="tab-panel hidden space-y-5">
+                    <div><h2 class="text-xl font-bold">KYC & compliance desk</h2><p class="text-xs text-slate-500 mt-1">Customer verification status and review queue</p></div>
+                    <div class="grid sm:grid-cols-3 gap-4"><div class="p-4 rounded-2xl bg-white dark:bg-dbcard border"><div class="text-xs text-slate-500">Verified customers</div><div id="kyc-verified" class="text-2xl font-bold text-emerald-500 mt-1">0</div></div><div class="p-4 rounded-2xl bg-white dark:bg-dbcard border"><div class="text-xs text-slate-500">Pending review</div><div id="kyc-pending" class="text-2xl font-bold text-amber-500 mt-1">0</div></div><div class="p-4 rounded-2xl bg-white dark:bg-dbcard border"><div class="text-xs text-slate-500">Flagged for review</div><div id="kyc-flagged" class="text-2xl font-bold text-rose-500 mt-1">0</div></div></div>
+                    <div class="bg-white dark:bg-dbcard rounded-2xl border border-slate-200 dark:border-dbborder p-5"><h3 class="font-semibold text-sm mb-3">Customer verification register</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="text-slate-500 border-b"><tr><th class="p-2">Customer</th><th class="p-2">CNIC</th><th class="p-2">KYC status</th><th class="p-2">Review action</th></tr></thead><tbody id="kyc-table-body"></tbody></table></div></div>
+                </section>
+                <!-- REPORTS -->
+                <section id="tab-reports" class="tab-panel hidden space-y-5">
+                    <div><h2 class="text-xl font-bold">Statements & reports</h2><p class="text-xs text-slate-500 mt-1">Export local demo data for reconciliation and review</p></div>
+                    <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <button onclick="exportBankCsv('transactions')" class="text-left p-5 rounded-2xl bg-white dark:bg-dbcard border soft-panel hover:border-blue-400"><i class="fa-solid fa-file-csv text-2xl text-emerald-500"></i><h3 class="font-semibold text-sm mt-3">Transaction statement</h3><p class="text-xs text-slate-500 mt-1">Download transaction ledger as CSV</p></button>
+                        <button onclick="exportBankCsv('accounts')" class="text-left p-5 rounded-2xl bg-white dark:bg-dbcard border soft-panel hover:border-blue-400"><i class="fa-solid fa-file-invoice-dollar text-2xl text-blue-500"></i><h3 class="font-semibold text-sm mt-3">Account register</h3><p class="text-xs text-slate-500 mt-1">Export account balances and status</p></button>
+                        <button onclick="exportBankCsv('audit_logs')" class="text-left p-5 rounded-2xl bg-white dark:bg-dbcard border soft-panel hover:border-blue-400"><i class="fa-solid fa-shield-halved text-2xl text-violet-500"></i><h3 class="font-semibold text-sm mt-3">Audit report</h3><p class="text-xs text-slate-500 mt-1">Export audit events for review</p></button>
+                    </div>
+                    <div class="bg-white dark:bg-dbcard border rounded-2xl p-5"><h3 class="font-semibold text-sm">Operational snapshot</h3><div id="report-snapshot" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4 text-xs"></div></div>
+                </section>
+                <!-- BRANCHES -->
+                <section id="tab-branches" class="tab-panel hidden space-y-5">
+                    <div><h2 class="text-xl font-bold">Branch network</h2><p class="text-xs text-slate-500 mt-1">Branch directory and operational footprint</p></div>
+                    <div id="branch-cards" class="grid md:grid-cols-3 gap-4"></div>
+                </section>
+                <!-- SECURITY -->
+                <section id="tab-security" class="tab-panel hidden space-y-5">
+                    <div><h2 class="text-xl font-bold">Security center</h2><p class="text-xs text-slate-500 mt-1">Session posture, role permissions and security reminders</p></div>
+                    <div class="grid md:grid-cols-2 gap-4"><div class="bg-white dark:bg-dbcard border rounded-2xl p-5"><div class="flex items-center gap-3"><i class="fa-solid fa-user-lock text-2xl text-blue-500"></i><div><h3 class="font-semibold text-sm">Current session</h3><p id="security-session" class="text-xs text-slate-500">Not signed in</p></div></div><div class="mt-4 text-xs space-y-2"><div class="flex justify-between"><span>Role-based access</span><b class="text-emerald-500">Enabled</b></div><div class="flex justify-between"><span>Audit trail</span><b class="text-emerald-500">Enabled</b></div><div class="flex justify-between"><span>Storage mode</span><b id="security-storage">Local demo</b></div></div></div><div class="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-5"><h3 class="font-semibold text-sm text-amber-700 dark:text-amber-300"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Production readiness notice</h3><p class="text-xs leading-5 text-slate-600 dark:text-slate-300 mt-2">This front-end demo is not a production banking platform. Use server-side authentication, salted password hashing, MFA, encryption, maker-checker approvals, immutable audit storage, fraud monitoring and regulatory controls before handling real customer data or funds.</p></div></div>
+                    <div class="bg-white dark:bg-dbcard border rounded-2xl p-5"><h3 class="font-semibold text-sm mb-3">Role capability matrix</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead class="text-slate-500 border-b"><tr><th class="p-2">Capability</th><th class="p-2">Auditor</th><th class="p-2">Teller</th><th class="p-2">Manager</th><th class="p-2">SYS_DBA</th></tr></thead><tbody><tr class="border-b"><td class="p-2">View records</td><td class="p-2">✓</td><td class="p-2">✓</td><td class="p-2">✓</td><td class="p-2">✓</td></tr><tr class="border-b"><td class="p-2">Post transactions</td><td class="p-2">—</td><td class="p-2">✓</td><td class="p-2">✓</td><td class="p-2">✓</td></tr><tr class="border-b"><td class="p-2">Approve / freeze</td><td class="p-2">—</td><td class="p-2">—</td><td class="p-2">✓</td><td class="p-2">✓</td></tr><tr><td class="p-2">Manage staff / schema</td><td class="p-2">—</td><td class="p-2">—</td><td class="p-2">—</td><td class="p-2">✓</td></tr></tbody></table></div></div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2"></div>
+
+    <script>
+        const DB_STORAGE_KEY = 'nexuscore_enterprise_db_v3';
+        const API_BASE = window.location.port === '5000' ? '' : 'http://127.0.0.1:5000';
+        let backendConnected = false;
+        let currentUser = null;
+        let isOnline = true;
+        let cashflowChartInstance = null;
+        let loanPieChartInstance = null;
+        let dynamicStreamActive = false;
+        let streamCountdown = 35;
+
+        const DEFAULT_DB = {
+            staff_users: [
+                { staff_id: 'STF-01', email: 'admin@dbms.pk', password: 'Admin@_123', full_name: 'Chief System Admin', role: 'SYS_DBA', branch_id: 'HQ-KHI', status: 'ACTIVE' },
+                { staff_id: 'STF-02', email: 'mgr@dbms.pk', password: 'Mgr@_123', full_name: 'Bilal Ahmed', role: 'MANAGER', branch_id: 'BR-KHI-01', status: 'ACTIVE' },
+                { staff_id: 'STF-03', email: 'teller@dbms.pk', password: 'Teller@_123', full_name: 'Sana Siddiqui', role: 'TELLER', branch_id: 'BR-LHR-02', status: 'ACTIVE' },
+                { staff_id: 'STF-04', email: 'audit@dbms.pk', password: 'Audit@_123', full_name: 'Kamran Raza', role: 'AUDITOR', branch_id: 'HQ-KHI', status: 'ACTIVE' }
+            ],
+            customers: [
+                { customer_id: 'CUST-1001', full_name: 'Zainab Tariq', cnic: '42101-8834912-4', phone: '0300-8219401', kyc_status: 'VERIFIED' },
+                { customer_id: 'CUST-1002', full_name: 'Usman Farooq', cnic: '35202-4419823-1', phone: '0321-4490182', kyc_status: 'VERIFIED' },
+                { customer_id: 'CUST-1003', full_name: 'Ayesha Malik', cnic: '61101-9920143-8', phone: '0333-5102938', kyc_status: 'VERIFIED' }
+            ],
+            accounts: [
+                { account_id: 'ACC-9001', customer_id: 'CUST-1001', branch_id: 'BR-KHI-01', account_type: 'SAVINGS', balance: 850000, status: 'ACTIVE' },
+                { account_id: 'ACC-9002', customer_id: 'CUST-1002', branch_id: 'BR-LHR-02', account_type: 'CURRENT', balance: 1240000, status: 'ACTIVE' },
+                { account_id: 'ACC-9003', customer_id: 'CUST-1003', branch_id: 'BR-ISB-03', account_type: 'SAVINGS', balance: 540000, status: 'ACTIVE' }
+            ],
+            transactions: [
+                { txn_id: 'TXN-500101', txn_type: 'DEPOSIT', from_account: 'VAULT', to_account: 'ACC-9001', amount: 250000, status: 'COMMITTED', timestamp: '2026-11-30 10:15:00' },
+                { txn_id: 'TXN-500102', txn_type: 'TRANSFER', from_account: 'ACC-9002', to_account: 'ACC-9001', amount: 85000, status: 'COMMITTED', timestamp: '2026-11-30 11:40:00' }
+            ],
+            loans: [
+                { loan_id: 'LN-301', account_id: 'ACC-9002', loan_type: 'AUTO_FINANCE', asset_info: 'Toyota Corolla Altis 1.6', principal: 3200000, remaining: 2680000, tenure: 48, status: 'ACTIVE' },
+                { loan_id: 'LN-302', account_id: 'ACC-9003', loan_type: 'PERSONAL_TERM', asset_info: 'Salary Pledge', principal: 600000, remaining: 450000, tenure: 24, status: 'ACTIVE' }
+            ],
+            complaints: [
+                { ticket_id: 'CMP-701', account_id: 'ACC-9001', category: 'ATM_DISPENSE', priority: 'HIGH', description: 'ATM dispensed receipt without cash.', status: 'OPEN', created_at: '2026-11-30 12:05' }
+            ],
+            audit_logs: [
+                { log_id: 'AUD-1', event: 'SYSTEM_BOOT', table: 'core_db', actor: 'SYSTEM', details: 'NexusCore DBMS initialized.', timestamp: '2026-11-30 09:00:00' }
+            ],
+            offline_queue: [],
+            cards: [],
+            beneficiaries: [],
+            fixed_deposits: []
+        };
+
+        let db = loadLocalDb();
+
+        function loadLocalDb() {
+            try {
+                const raw = localStorage.getItem(DB_STORAGE_KEY);
+                if (!raw) return structuredClone(DEFAULT_DB);
+                return { ...structuredClone(DEFAULT_DB), ...JSON.parse(raw) };
+            } catch (_) {
+                return structuredClone(DEFAULT_DB);
+            }
+        }
+
+        function saveDatabase() {
+            localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
+            if (currentUser) refreshAllViews();
+        }
+
+        async function syncFromPythonSQLite() {
+            try {
+                const res = await fetch(`${API_BASE}/api/state`, { signal: AbortSignal.timeout(1200) });
+                if (!res.ok) throw new Error('Backend unavailable');
+                const remote = await res.json();
+                backendConnected = true;
+
+                db.staff_users = (remote.staff_users || []).map(s => ({ ...s, status: s.status || 'ACTIVE' }));
+                db.customers = (remote.customers || []).map(c => ({ ...c, kyc_status: c.kyc_status || 'VERIFIED' }));
+                db.accounts = remote.accounts || [];
+                db.transactions = (remote.transactions || []).map(t => ({
+                    ...t,
+                    timestamp: t.timestamp || t.created_at || nowStr()
+                }));
+                db.loans = (remote.loans || []).map(l => ({
+                    ...l,
+                    tenure: l.tenure || l.tenure_months || 48,
+                    status: l.remaining <= 0 ? 'CLOSED' : (l.status || 'ACTIVE')
+                }));
+                db.complaints = (remote.complaints || []).map(c => ({
+                    ...c,
+                    created_at: c.created_at || nowStr().substring(0, 16)
+                }));
+                db.audit_logs = (remote.audit_logs || []).map(a => ({
+                    ...a,
+                    table: a.table || a.table_name || 'SQLITE_DB',
+                    timestamp: a.timestamp || a.created_at || ''
+                }));
+                db.cards = (remote.cards || []).map(c => ({ ...c, type: c.type || c.card_type }));
+                db.beneficiaries = (remote.beneficiaries || []).map(b => ({
+                    ...b, name: b.name || b.beneficiary_name, bank: b.bank || b.bank_name
+                }));
+                db.fixed_deposits = (remote.fixed_deposits || []).map(f => ({
+                    ...f, tenure: f.tenure || f.tenure_months, rate: f.rate ?? f.annual_rate,
+                    maturity: f.maturity || f.maturity_date
+                }));
+                db.kyc_reviews = remote.kyc_reviews || [];
+                db.branches = remote.branches || [];
+                db.user_sessions = remote.user_sessions || [];
+
+                localStorage.setItem(DB_STORAGE_KEY, JSON.stringify(db));
+                document.getElementById('db-mode-badge').textContent = 'SQLITE CONNECTED';
+                if (currentUser) refreshAllViews();
+            } catch (_) {
+                backendConnected = false;
+                document.getElementById('db-mode-badge').textContent = 'LOCAL STORAGE';
+            }
+        }
+
+        function nowStr() {
+            return new Date().toISOString().replace('T', ' ').substring(0, 19);
+        }
+
+        function showToast(msg, type = 'info') {
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-blue-600 text-white'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            document.getElementById('toast-container').appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function triggerAuditLog(event, table, details) {
+            db.audit_logs.unshift({
+                log_id: 'AUD-' + Math.floor(1000 + Math.random() * 9000),
+                event,
+                table,
+                actor: currentUser ? currentUser.email : 'SYSTEM',
+                details,
+                timestamp: nowStr()
+            });
+            if (db.audit_logs.length > 150) db.audit_logs.pop();
+        }
+
+        function checkPermission(requiredRole) {
+            if (!currentUser) return false;
+            const rank = { AUDITOR: 1, TELLER: 2, MANAGER: 3, SYS_DBA: 4 };
+            if ((rank[currentUser.role] || 0) < (rank[requiredRole] || 0)) {
+                showToast(`Permission denied: requires ${requiredRole} role.`, 'error');
+                return false;
+            }
+            return true;
+        }
+
+        // THEME & NETWORK
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.toggle('dark');
+            document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-slate-700';
+            if (currentUser) renderCharts();
+        }
+
+        function toggleNetworkMode() {
+            isOnline = !isOnline;
+            const btn = document.getElementById('network-toggle-btn');
+            const label = document.getElementById('network-status-text');
+            if (isOnline) {
+                label.textContent = 'ONLINE';
+                btn.className = 'w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-between bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
+                syncOfflineQueue();
+                syncFromPythonSQLite();
+            } else {
+                label.textContent = 'OFFLINE';
+                btn.className = 'w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-between bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
+                showToast('Switched to OFFLINE mode. Transactions will queue locally.', 'info');
+            }
+        }
+
+        function updateOfflineBanner() {
+            const banner = document.getElementById('offline-queue-banner');
+            const countEl = document.getElementById('offline-queue-count');
+            const qLen = db.offline_queue.length;
+            countEl.textContent = qLen;
+            banner.classList.toggle('hidden', qLen === 0);
+        }
+
+        async function syncOfflineQueue() {
+            if (!isOnline || db.offline_queue.length === 0) return;
+            while (db.offline_queue.length > 0) {
+                const queued = db.offline_queue.shift();
+                queued.status = 'COMMITTED';
+                queued.timestamp = nowStr();
+                db.transactions.unshift(queued);
+                triggerAuditLog('OFFLINE_SYNC', 'transactions', `Synced queued txn ${queued.txn_id}`);
+            }
+            saveDatabase();
+            updateOfflineBanner();
+            showToast('Offline queued transactions synced!', 'success');
+        }
+
+        // AUTHENTICATION
+        async function handleLogin(e) {
+            e.preventDefault();
+            const emailInput = document.getElementById('login-email').value.trim().toLowerCase();
+            const passInput = document.getElementById('login-password').value;
+            const errBox = document.getElementById('login-error-box');
+
+            let matchedStaff = null;
+
+            if (isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/login`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: emailInput, password: passInput }),
+                        signal: AbortSignal.timeout(1500)
+                    });
+                    if (res.ok) {
+                        matchedStaff = await res.json();
+                        backendConnected = true;
+                        await syncFromPythonSQLite();
+                    } else if (res.status === 401) {
+                        errBox.classList.remove('hidden');
+                        return;
+                    }
+                } catch (_) {
+                    backendConnected = false;
+                }
+            }
+
+            if (!matchedStaff) {
+                matchedStaff = db.staff_users.find(
+                    s => s.email.toLowerCase() === emailInput && s.password === passInput
+                );
+            }
+
+            if (!matchedStaff) {
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            errBox.classList.add('hidden');
+            currentUser = {
+                staff_id: matchedStaff.staff_id,
+                email: matchedStaff.email,
+                full_name: matchedStaff.full_name,
+                role: matchedStaff.role
+            };
+
+            document.getElementById('header-user-name').textContent = matchedStaff.full_name;
+            document.getElementById('header-user-role').textContent = matchedStaff.role;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('login-password').value = '';
+
+            if (!backendConnected) {
+                triggerAuditLog('AUTH_LOGIN', 'staff_users', `User "${matchedStaff.email}" authenticated as ${matchedStaff.role}.`);
+                saveDatabase();
+            } else {
+                refreshAllViews();
+            }
+            showToast(`Signed in as ${matchedStaff.full_name}`, 'success');
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function resetDemoDatabase() {
+            localStorage.removeItem(DB_STORAGE_KEY);
+            db = structuredClone(DEFAULT_DB);
+            saveDatabase();
+            showToast('Local database reset to defaults.', 'info');
+        }
+
+        // NAVIGATION
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = `nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-left transition ${
+                    active ? 'bg-blue-600 text-white shadow' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`;
+            });
+            if (tabName === 'overview') renderCharts();
+        }
+
+        // ACCOUNTS
+        async function handleCreateUserAccount(e) {
+            e.preventDefault();
+            if (!checkPermission('TELLER')) return;
+
+            const name = document.getElementById('cust-name').value.trim();
+            const cnic = document.getElementById('cust-cnic').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const accType = document.getElementById('acc-type').value;
+            const branchId = document.getElementById('acc-branch').value;
+            const deposit = parseFloat(document.getElementById('acc-deposit').value);
+
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/accounts`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            full_name: name, cnic, phone, account_type: accType,
+                            branch_id: branchId, deposit, actor: currentUser.email
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) {
+                        showToast(data.error || 'Account creation failed', 'error');
+                        return;
+                    }
+                    await syncFromPythonSQLite();
+                    e.target.reset();
+                    showToast(`Account ${data.account_id} saved to SQLite!`, 'success');
+                    return;
+                } catch (_) {
+                    backendConnected = false;
+                }
+            }
+
+            if (db.customers.some(c => c.cnic === cnic)) {
+                showToast('Customer with this CNIC already exists.', 'error');
+                return;
+            }
+            const custId = 'CUST-' + Math.floor(2000 + Math.random() * 7999);
+            const accId = 'ACC-' + Math.floor(1000 + Math.random() * 8999);
+            db.customers.push({ customer_id: custId, full_name: name, cnic, phone, kyc_status: 'VERIFIED' });
+            db.accounts.push({ account_id: accId, customer_id: custId, branch_id: branchId, account_type: accType, balance: deposit, status: 'ACTIVE' });
+            db.transactions.unshift({
+                txn_id: 'TXN-' + Math.floor(100000 + Math.random() * 899999),
+                txn_type: 'DEPOSIT', from_account: 'VAULT', to_account: accId, amount: deposit, status: 'COMMITTED', timestamp: nowStr()
+            });
+            triggerAuditLog('ACCOUNT_CREATED', 'accounts', `Created ${accId} for ${name} with PKR ${deposit}`);
+            saveDatabase();
+            e.target.reset();
+            showToast(`Created ${accId} for ${name}!`, 'success');
+        }
+
+        function toggleAccountFreeze(accId) {
+            if (!checkPermission('MANAGER')) return;
+            const acc = db.accounts.find(a => a.account_id === accId);
+            if (!acc) return;
+            acc.status = acc.status === 'ACTIVE' ? 'FROZEN' : 'ACTIVE';
+            triggerAuditLog('ACCOUNT_STATUS', 'accounts', `${accId} set to ${acc.status}`);
+            saveDatabase();
+        }
+
+        // TRANSACTIONS
+        function toggleTransferFields() {
+            const type = document.getElementById('txn-type').value;
+            document.getElementById('txn-to-wrapper').classList.toggle('hidden', type !== 'TRANSFER');
+            document.getElementById('txn-from-label').textContent = type === 'DEPOSIT' ? 'Target Account' : 'Source Account';
+        }
+
+        async function handleTransaction(e) {
+            e.preventDefault();
+            if (!checkPermission('TELLER')) return;
+
+            const type = document.getElementById('txn-type').value;
+            const fromId = document.getElementById('txn-from-acc').value;
+            const toId = document.getElementById('txn-to-acc').value;
+            const amount = parseFloat(document.getElementById('txn-amount').value);
+            const simulateCrash = document.getElementById('simulate-failure').checked;
+
+            if (type === 'TRANSFER' && backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/transfer`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ from_account: fromId, to_account: toId, amount, simulate_crash: simulateCrash })
+                    });
+                    const data = await res.json();
+                    await syncFromPythonSQLite();
+                    if (!res.ok || !data.success) {
+                        showToast(`ROLLED BACK (${data.txn_id}): ${data.error}`, 'error');
+                    } else {
+                        showToast(`COMMITTED: ${data.txn_id}`, 'success');
+                    }
+                    return;
+                } catch (_) {
+                    backendConnected = false;
+                }
+            }
+
+            const txnId = 'TXN-' + Math.floor(100000 + Math.random() * 899999);
+            const acc = db.accounts.find(a => a.account_id === fromId);
+            if (!acc || acc.status !== 'ACTIVE') {
+                showToast('Invalid or frozen account.', 'error');
+                return;
+            }
+            if (isNaN(amount) || amount <= 0) {
+                showToast('Enter a valid amount.', 'error');
+                return;
+            }
+
+            if (!isOnline) {
+                const queuedTxn = {
+                    txn_id: txnId, txn_type: type,
+                    from_account: type === 'DEPOSIT' ? 'VAULT' : fromId,
+                    to_account: type === 'TRANSFER' ? toId : (type === 'DEPOSIT' ? fromId : 'CASH'),
+                    amount, status: 'QUEUED_OFFLINE', timestamp: nowStr()
+                };
+                db.offline_queue.push(queuedTxn);
+                db.transactions.unshift(queuedTxn);
+                saveDatabase();
+                updateOfflineBanner();
+                showToast(`Queued ${txnId} offline.`, 'info');
+                return;
+            }
+
+            if (type === 'DEPOSIT') {
+                acc.balance += amount;
+                db.transactions.unshift({ txn_id: txnId, txn_type: 'DEPOSIT', from_account: 'VAULT', to_account: fromId, amount, status: 'COMMITTED', timestamp: nowStr() });
+                triggerAuditLog('TXN_DEPOSIT', 'transactions', `Deposited PKR ${amount} into ${fromId}`);
+                saveDatabase();
+                showToast(`Deposited PKR ${amount.toLocaleString()}`, 'success');
+            } else if (type === 'WITHDRAWAL') {
+                if (acc.balance < amount) { showToast('Insufficient balance.', 'error'); return; }
+                acc.balance -= amount;
+                db.transactions.unshift({ txn_id: txnId, txn_type: 'WITHDRAWAL', from_account: fromId, to_account: 'CASH', amount, status: 'COMMITTED', timestamp: nowStr() });
+                triggerAuditLog('TXN_WITHDRAW', 'transactions', `Withdrew PKR ${amount} from ${fromId}`);
+                saveDatabase();
+                showToast(`Withdrew PKR ${amount.toLocaleString()}`, 'success');
+            } else {
+                const dest = db.accounts.find(a => a.account_id === toId);
+                if (!dest || dest.status !== 'ACTIVE' || fromId === toId) { showToast('Invalid destination account.', 'error'); return; }
+                if (acc.balance < amount) { showToast('Insufficient balance.', 'error'); return; }
+                if (simulateCrash) {
+                    db.transactions.unshift({ txn_id: txnId, txn_type: 'TRANSFER', from_account: fromId, to_account: toId, amount, status: 'ROLLED_BACK', timestamp: nowStr() });
+                    triggerAuditLog('TXN_ROLLBACK', 'transactions', `Simulated crash rolled back ${txnId}`);
+                    saveDatabase();
+                    showToast(`Transaction ${txnId} rolled back!`, 'error');
+                    return;
+                }
+                acc.balance -= amount;
+                dest.balance += amount;
+                db.transactions.unshift({ txn_id: txnId, txn_type: 'TRANSFER', from_account: fromId, to_account: toId, amount, status: 'COMMITTED', timestamp: nowStr() });
+                triggerAuditLog('TXN_TRANSFER', 'transactions', `Transferred PKR ${amount} from ${fromId} to ${toId}`);
+                saveDatabase();
+                showToast(`Transferred PKR ${amount.toLocaleString()}`, 'success');
+            }
+        }
+
+        // DYNAMIC 35s STREAM
+        function toggleDynamicStream() {
+            dynamicStreamActive = !dynamicStreamActive;
+            document.getElementById('stream-toggle-btn').textContent = dynamicStreamActive ? 'Pause Demo Stream' : 'Enable Demo Stream';
+        }
+
+        function runDynamicTick() {
+            if (!currentUser || !dynamicStreamActive || !isOnline) return;
+            const activeAccs = db.accounts.filter(a => a.status === 'ACTIVE' && a.balance > 2000);
+            if (activeAccs.length < 2) return;
+            const s = activeAccs[Math.floor(Math.random() * activeAccs.length)];
+            let r = activeAccs[Math.floor(Math.random() * activeAccs.length)];
+            if (r.account_id === s.account_id) r = activeAccs[(activeAccs.indexOf(s) + 1) % activeAccs.length];
+            const amt = Math.min(s.balance * 0.05, Math.floor(1500 + Math.random() * 8500));
+            s.balance -= amt;
+            r.balance += amt;
+            db.transactions.unshift({
+                txn_id: 'TXN-' + Math.floor(100000 + Math.random() * 899999),
+                txn_type: 'TRANSFER', from_account: s.account_id, to_account: r.account_id,
+                amount: Math.round(amt), status: 'COMMITTED', timestamp: nowStr()
+            });
+            saveDatabase();
+        }
+
+        setInterval(() => {
+            if (!dynamicStreamActive || !currentUser) return;
+            streamCountdown--;
+            if (streamCountdown <= 0) {
+                streamCountdown = 35;
+                runDynamicTick();
+            }
+            const el = document.getElementById('stream-countdown');
+            if (el) el.textContent = `${streamCountdown}s`;
+        }, 1000);
+
+        // LOANS
+        async function handleCreateLoan(e) {
+            e.preventDefault();
+            if (!checkPermission('MANAGER')) return;
+            const accId = document.getElementById('loan-acc-id').value;
+            const loanType = document.getElementById('loan-type').value;
+            const asset = document.getElementById('loan-asset').value.trim();
+            const principal = parseFloat(document.getElementById('loan-principal').value);
+            const tenure = parseInt(document.getElementById('loan-tenure').value, 10);
+
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/loans`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ account_id: accId, loan_type: loanType, asset_info: asset, principal, tenure_months: tenure })
+                    });
+                    if (res.ok) {
+                        await syncFromPythonSQLite();
+                        e.target.reset();
+                        showToast('Loan disbursed in SQLite!', 'success');
+                        return;
+                    }
+                } catch (_) {}
+            }
+
+            const acc = db.accounts.find(a => a.account_id === accId);
+            if (!acc) return;
+            acc.balance += principal;
+            db.loans.push({ loan_id: 'LN-' + Math.floor(400 + Math.random() * 599), account_id: accId, loan_type: loanType, asset_info: asset, principal, remaining: principal, tenure, status: 'ACTIVE' });
+            triggerAuditLog('LOAN_DISBURSED', 'loans', `Disbursed PKR ${principal} (${loanType}) to ${accId}`);
+            saveDatabase();
+            e.target.reset();
+            showToast('Loan approved & credited!', 'success');
+        }
+
+        function payLoanEmi(loanId) {
+            if (!checkPermission('TELLER')) return;
+            const loan = db.loans.find(l => l.loan_id === loanId);
+            if (!loan || loan.remaining <= 0) return;
+            const emi = Math.min(loan.remaining, Math.round(loan.principal / loan.tenure));
+            loan.remaining -= emi;
+            if (loan.remaining <= 0) { loan.remaining = 0; loan.status = 'CLOSED'; }
+            triggerAuditLog('LOAN_EMI', 'loans', `Paid EMI PKR ${emi} on ${loanId}`);
+            saveDatabase();
+            showToast(`Paid EMI PKR ${emi.toLocaleString()}`, 'success');
+        }
+
+        // COMPLAINTS
+        async function handleCreateComplaint(e) {
+            e.preventDefault();
+            if (!checkPermission('TELLER')) return;
+            const accId = document.getElementById('comp-acc-id').value;
+            const category = document.getElementById('comp-category').value;
+            const priority = document.getElementById('comp-priority').value;
+            const desc = document.getElementById('comp-desc').value.trim();
+
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/complaints`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ account_id: accId, category, priority, description: desc })
+                    });
+                    if (res.ok) {
+                        await syncFromPythonSQLite();
+                        e.target.reset();
+                        showToast('Complaint logged in SQLite!', 'success');
+                        return;
+                    }
+                } catch (_) {}
+            }
+
+            db.complaints.unshift({ ticket_id: 'CMP-' + Math.floor(800 + Math.random() * 199), account_id: accId, category, priority, description: desc, status: 'OPEN', created_at: nowStr().substring(0, 16) });
+            triggerAuditLog('COMPLAINT_OPENED', 'complaints', `Logged complaint for ${accId}`);
+            saveDatabase();
+            e.target.reset();
+            showToast('Complaint ticket created.', 'info');
+        }
+
+        function resolveComplaint(ticketId) {
+            if (!checkPermission('MANAGER')) return;
+            const c = db.complaints.find(x => x.ticket_id === ticketId);
+            if (!c) return;
+            c.status = 'RESOLVED';
+            triggerAuditLog('COMPLAINT_RESOLVED', 'complaints', `Resolved ${ticketId}`);
+            saveDatabase();
+            showToast(`Ticket ${ticketId} marked RESOLVED`, 'success');
+        }
+
+        // STAFF (ADD / MOVE / REMOVE)
+        async function handleAddStaff(e) {
+            e.preventDefault();
+            if (!checkPermission('SYS_DBA')) return;
+            const full_name = document.getElementById('stf-name').value.trim();
+            const email = document.getElementById('stf-email').value.trim().toLowerCase();
+            const password = document.getElementById('stf-pass').value.trim();
+            const role = document.getElementById('stf-role').value;
+            const branch_id = document.getElementById('stf-branch').value;
+
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/staff`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ full_name, email, password, role, branch_id, actor: currentUser.email })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) { showToast(data.error || 'Failed to add staff', 'error'); return; }
+                    await syncFromPythonSQLite();
+                    e.target.reset();
+                    showToast(`${full_name} added in SQLite!`, 'success');
+                    return;
+                } catch (_) {}
+            }
+
+            if (db.staff_users.some(s => s.email.toLowerCase() === email)) { showToast('Email already exists.', 'error'); return; }
+            db.staff_users.push({ staff_id: 'STF-' + String(db.staff_users.length + 1).padStart(2, '0'), email, password, full_name, role, branch_id, status: 'ACTIVE' });
+            triggerAuditLog('STAFF_ADDED', 'staff_users', `Added ${full_name} as ${role}`);
+            saveDatabase();
+            e.target.reset();
+            showToast(`Added ${full_name}`, 'success');
+        }
+
+        async function moveStaffMember(staffId, field, newValue) {
+            if (!checkPermission('SYS_DBA')) { refreshAllViews(); return; }
+            const staff = db.staff_users.find(s => s.staff_id === staffId);
+            if (!staff) return;
+            if (staff.email === 'admin@dbms.pk' && field === 'role') {
+                showToast('Root admin role cannot be changed.', 'error');
+                refreshAllViews();
+                return;
+            }
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/staff/${staffId}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ field, value: newValue, actor: currentUser.email })
+                    });
+                    if (res.ok) { await syncFromPythonSQLite(); showToast(`Updated ${staff.full_name}`, 'info'); return; }
+                } catch (_) {}
+            }
+            staff[field] = newValue;
+            triggerAuditLog('STAFF_MOVED', 'staff_users', `${staff.full_name} ${field} -> ${newValue}`);
+            saveDatabase();
+            showToast(`Moved ${staff.full_name} to ${newValue}`, 'info');
+        }
+
+        async function removeStaffMember(staffId) {
+            if (!checkPermission('SYS_DBA')) return;
+            const staff = db.staff_users.find(s => s.staff_id === staffId);
+            if (!staff || staff.email === 'admin@dbms.pk' || staff.email === currentUser.email) {
+                showToast('Cannot remove root or current admin.', 'error');
+                return;
+            }
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/staff/${staffId}?actor=${encodeURIComponent(currentUser.email)}`, { method: 'DELETE' });
+                    if (res.ok) { await syncFromPythonSQLite(); showToast(`Removed ${staff.full_name}`, 'info'); return; }
+                } catch (_) {}
+            }
+            db.staff_users = db.staff_users.filter(s => s.staff_id !== staffId);
+            triggerAuditLog('STAFF_REMOVED', 'staff_users', `Removed ${staff.full_name}`);
+            saveDatabase();
+            showToast(`Removed ${staff.full_name}`, 'info');
+        }
+
+        // SQL CONSOLE
+        function setSampleSql(q) { document.getElementById('sql-input').value = q; }
+        function executeSqlQuery() {
+            const q = document.getElementById('sql-input').value.trim();
+            const box = document.getElementById('sql-result-box');
+            if (/^show\s+tables$/i.test(q)) {
+                const names = Object.keys(db);
+                box.innerHTML = `<div class="text-emerald-400">Tables: ${names.join(', ')}</div>`;
+                return;
+            }
+            const m = q.match(/^select\s+\*\s+from\s+([a-z0-9_]+)/i);
+            if (!m || !Array.isArray(db[m[1]])) {
+                box.innerHTML = `<div class="text-rose-400">Supported: SHOW TABLES or SELECT * FROM &lt;table&gt;</div>`;
+                return;
+            }
+            const rows = db[m[1]];
+            if (!rows.length) { box.innerHTML = `<div class="text-slate-400">0 rows returned.</div>`; return; }
+            const cols = Object.keys(rows[0]);
+            box.innerHTML = `<table class="w-full text-left border border-slate-800"><thead><tr class="bg-slate-900">${cols.map(c => `<th class="p-2">${c}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="border-t border-slate-800">${cols.map(c => `<td class="p-2">${r[c]}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+        }
+
+
+        // EXTENDED BANKING OPERATIONS (SQLite-backed when the API is connected)
+        async function issueBankCard(e) {
+            e.preventDefault();
+            if (!checkPermission('MANAGER')) return;
+            const account_id = document.getElementById('card-account').value;
+            const card_type = document.getElementById('card-type').value;
+            const network = document.getElementById('card-network').value;
+            if (!account_id) return showToast('Create an account first.', 'error');
+            if (backendConnected && isOnline) {
+                try {
+                    const res = await fetch(`${API_BASE}/api/cards`, { method:'POST', headers:{'Content-Type':'application/json'},
+                        body:JSON.stringify({account_id,card_type,network,actor:currentUser.email}) });
+                    const data = await res.json();
+                    if (!res.ok) return showToast(data.error || 'Card could not be issued.', 'error');
+                    await syncFromPythonSQLite(); e.target.reset();
+                    return showToast(`Card ${data.card_id} issued.`, 'success');
+                } catch (_) { return showToast('Card service is unavailable. No local duplicate was created.', 'error'); }
+            }
+            const card = { card_id:'CARD-'+Math.floor(100000+Math.random()*899999), account_id, type:card_type, network, status:'ACTIVE' };
+            db.cards.unshift(card); triggerAuditLog('CARD_ISSUED','cards',`Issued ${card.card_id} for ${account_id}`); saveDatabase(); e.target.reset(); showToast('Demo card issued locally.','success');
+        }
+        async function toggleBankCard(cardId) {
+            if (!checkPermission('MANAGER')) return;
+            const c=db.cards.find(x=>x.card_id===cardId); if(!c)return;
+            const status=c.status==='ACTIVE'?'BLOCKED':'ACTIVE';
+            if (backendConnected && isOnline) {
+                try {
+                    const res=await fetch(`${API_BASE}/api/cards/${encodeURIComponent(cardId)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,actor:currentUser.email})});
+                    const data=await res.json(); if(!res.ok)return showToast(data.error||'Card update failed.','error');
+                    await syncFromPythonSQLite(); return;
+                } catch (_) { return showToast('Card service is unavailable.','error'); }
+            }
+            c.status=status; triggerAuditLog('CARD_STATUS','cards',`${cardId} set to ${c.status}`); saveDatabase();
+        }
+        async function addBeneficiary(e) {
+            e.preventDefault(); if(!checkPermission('TELLER'))return;
+            const account_id=document.getElementById('ben-account').value;
+            const beneficiary_name=document.getElementById('ben-name').value.trim();
+            const bank_name=document.getElementById('ben-bank').value.trim();
+            const iban=document.getElementById('ben-iban').value.replace(/\s/g,'').toUpperCase();
+            if(!account_id||!beneficiary_name||!bank_name||!iban)return showToast('Complete all beneficiary fields.','error');
+            if (backendConnected && isOnline) {
+                try {
+                    const res=await fetch(`${API_BASE}/api/beneficiaries`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id,beneficiary_name,bank_name,iban,actor:currentUser.email})});
+                    const data=await res.json(); if(!res.ok)return showToast(data.error||'Beneficiary could not be saved.','error');
+                    await syncFromPythonSQLite(); e.target.reset(); return showToast('Beneficiary saved in SQLite.','success');
+                } catch (_) { return showToast('Beneficiary service is unavailable.','error'); }
+            }
+            const item={beneficiary_id:'BEN-'+Math.floor(1000+Math.random()*8999),name:beneficiary_name,bank:bank_name,iban,account_id};
+            if(db.beneficiaries.some(b=>String(b.iban).replace(/\s/g,'').toUpperCase()===iban)){showToast('This IBAN is already saved.','error');return;}
+            db.beneficiaries.unshift(item);triggerAuditLog('BENEFICIARY_ADDED','beneficiaries',`Added ${item.name}`);saveDatabase();e.target.reset();showToast('Beneficiary saved locally.','success');
+        }
+        async function createFixedDeposit(e) {
+            e.preventDefault(); if(!checkPermission('MANAGER'))return;
+            const account_id=document.getElementById('fd-account').value, principal=Number(document.getElementById('fd-amount').value), tenure_months=Number(document.getElementById('fd-tenure').value), annual_rate=Number(document.getElementById('fd-rate').value);
+            const acc=db.accounts.find(a=>a.account_id===account_id);
+            if(!acc||principal<=0||tenure_months<=0||annual_rate<0||acc.balance<principal){showToast('Invalid details or insufficient available balance.','error');return;}
+            if (backendConnected && isOnline) {
+                try {
+                    const res=await fetch(`${API_BASE}/api/fixed-deposits`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account_id,principal,tenure_months,annual_rate,actor:currentUser.email})});
+                    const data=await res.json(); if(!res.ok)return showToast(data.error||'Fixed deposit could not be created.','error');
+                    await syncFromPythonSQLite(); e.target.reset(); return showToast(`Fixed deposit matures on ${data.maturity_date}.`,'success');
+                } catch (_) { return showToast('Fixed deposit service is unavailable.','error'); }
+            }
+            acc.balance-=principal; const maturity=new Date();maturity.setMonth(maturity.getMonth()+tenure_months);
+            const fd={fd_id:'FD-'+Math.floor(10000+Math.random()*89999),account_id,principal,tenure:tenure_months,rate:annual_rate,maturity:maturity.toISOString().slice(0,10),status:'ACTIVE'};
+            db.fixed_deposits.unshift(fd);triggerAuditLog('FD_OPENED','fixed_deposits',`Placed PKR ${principal} for ${tenure_months} months`);saveDatabase();e.target.reset();showToast('Demo fixed deposit created.','success');
+        }
+        async function setKycStatus(customerId,status) {
+            if(!checkPermission('MANAGER'))return;
+            const c=db.customers.find(x=>x.customer_id===customerId);if(!c)return;
+            if (backendConnected && isOnline) {
+                try {
+                    const res=await fetch(`${API_BASE}/api/kyc/${encodeURIComponent(customerId)}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({status,actor:currentUser.email})});
+                    const data=await res.json(); if(!res.ok){showToast(data.error||'KYC update failed.','error');refreshAllViews();return;}
+                    await syncFromPythonSQLite(); showToast(`KYC status updated to ${status}.`,'success'); return;
+                } catch (_) { showToast('KYC service is unavailable.','error');refreshAllViews();return; }
+            }
+            c.kyc_status=status;triggerAuditLog('KYC_STATUS','customers',`${customerId} set to ${status}`);saveDatabase();
+        }
+        function exportBankCsv(tableName) {
+            const rows=db[tableName]||[];if(!rows.length){showToast('No records available to export.','info');return;}
+            const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+            const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+            const csv=[cols.map(q).join(','),...rows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n');
+            const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+            a.href=url;a.download=`nexuscore-${tableName}-${new Date().toISOString().slice(0,10)}.csv`;a.click();URL.revokeObjectURL(url);
+            triggerAuditLog('REPORT_EXPORTED',tableName,`Exported ${rows.length} rows`);saveDatabase();showToast('CSV report exported.','success');
+        }
+        function renderExtendedBanking() {
+            const options=db.accounts.map(a=>`<option value="${a.account_id}">${a.account_id} · PKR ${Number(a.balance||0).toLocaleString()}</option>`).join('');
+            ['card-account','ben-account','fd-account'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=options;});
+            const cards=document.getElementById('cards-table-body');
+            if(cards)cards.innerHTML=db.cards.map(c=>`<tr class="border-b border-slate-100 dark:border-slate-800"><td class="p-2 font-mono">${c.card_id}</td><td class="p-2">${c.account_id}</td><td class="p-2">${c.type} · ${c.network}</td><td class="p-2">${c.status}</td><td class="p-2"><button onclick="toggleBankCard('${c.card_id}')" class="px-3 py-1 rounded-lg ${c.status==='ACTIVE'?'bg-rose-500/10 text-rose-500':'bg-emerald-500/10 text-emerald-500'}">${c.status==='ACTIVE'?'Block':'Unblock'}</button></td></tr>`).join('')||'<tr><td class="p-3 text-slate-400" colspan="5">No cards issued yet.</td></tr>';
+            const ben=document.getElementById('beneficiaries-list');
+            if(ben)ben.innerHTML=db.beneficiaries.map(b=>`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 flex flex-wrap justify-between gap-2 text-xs"><div><b>${b.name}</b><div class="text-slate-500 mt-1">${b.bank} · ${b.iban}</div></div><span class="text-slate-500">${b.account_id}</span></div>`).join('')||'<p class="text-xs text-slate-400">No beneficiaries saved.</p>';
+            const fds=document.getElementById('fd-table-body');
+            if(fds)fds.innerHTML=db.fixed_deposits.map(f=>`<tr class="border-b border-slate-100 dark:border-slate-800"><td class="p-2">${f.fd_id}</td><td class="p-2">${f.account_id}</td><td class="p-2">PKR ${Number(f.principal).toLocaleString()}</td><td class="p-2">${f.tenure} months · ${f.rate}%</td><td class="p-2">${f.maturity}</td><td class="p-2">${f.status}</td></tr>`).join('')||'<tr><td class="p-3 text-slate-400" colspan="6">No fixed deposits.</td></tr>';
+            const verified=db.customers.filter(c=>(c.kyc_status||'PENDING')==='VERIFIED').length,pending=db.customers.filter(c=>(c.kyc_status||'PENDING')==='PENDING').length,flagged=db.customers.filter(c=>c.kyc_status==='FLAGGED').length;
+            document.getElementById('kyc-verified').textContent=verified;document.getElementById('kyc-pending').textContent=pending;document.getElementById('kyc-flagged').textContent=flagged;
+            const kyc=document.getElementById('kyc-table-body');
+            if(kyc)kyc.innerHTML=db.customers.map(c=>`<tr class="border-b border-slate-100 dark:border-slate-800"><td class="p-2">${c.full_name}</td><td class="p-2 font-mono">${c.cnic}</td><td class="p-2">${c.kyc_status||'PENDING'}</td><td class="p-2"><select onchange="setKycStatus('${c.customer_id}',this.value)" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800"><option ${c.kyc_status==='PENDING'?'selected':''}>PENDING</option><option ${c.kyc_status==='VERIFIED'?'selected':''}>VERIFIED</option><option ${c.kyc_status==='FLAGGED'?'selected':''}>FLAGGED</option></select></td></tr>`).join('');
+            const snap=document.getElementById('report-snapshot');
+            if(snap)snap.innerHTML=[['Customers',db.customers.length],['Accounts',db.accounts.length],['Transactions',db.transactions.length],['Open complaints',db.complaints.filter(c=>c.status!=='RESOLVED').length]].map(([k,v])=>`<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900"><div class="text-slate-500">${k}</div><b class="text-lg">${v}</b></div>`).join('');
+            const branches=[['BR-KHI-01','Karachi Main','Karachi'],['BR-LHR-02','Lahore Gulberg','Lahore'],['BR-ISB-03','Islamabad Blue Area','Islamabad']];
+            const bc=document.getElementById('branch-cards');
+            if(bc)bc.innerHTML=branches.map(([id,name,city])=>`<div class="bg-white dark:bg-dbcard border rounded-2xl p-5"><i class="fa-solid fa-building-columns text-2xl text-blue-500"></i><h3 class="font-semibold mt-3">${name}</h3><p class="text-xs text-slate-500">${city} · Pakistan</p><div class="mt-4 flex justify-between text-xs"><span>Accounts</span><b>${db.accounts.filter(a=>a.branch_id===id).length}</b></div><div class="flex justify-between text-xs mt-2"><span>Staff</span><b>${db.staff_users.filter(s=>s.branch_id===id).length}</b></div><div class="mt-3 text-[10px] text-emerald-500">● Demo branch active</div></div>`).join('');
+            const sess=document.getElementById('security-session');if(sess)sess.textContent=currentUser?`${currentUser.full_name} · ${currentUser.role}`:'Not signed in';
+            const store=document.getElementById('security-storage');if(store)store.textContent=backendConnected?'SQLite backend':'Browser local storage';
+        }
+
+        // RENDERING & CHARTS
+        function refreshAllViews() {
+            const totalLiquidity = db.accounts.reduce((s, a) => s + Number(a.balance || 0), 0);
+            const committedCount = db.transactions.filter(t => t.status === 'COMMITTED').length;
+            const loanTotal = db.loans.reduce((s, l) => s + Number(l.remaining || 0), 0);
+
+            document.getElementById('kpi-liquidity').textContent = `PKR ${totalLiquidity.toLocaleString()}`;
+            document.getElementById('kpi-accounts').textContent = db.accounts.length;
+            document.getElementById('kpi-txns').textContent = committedCount;
+            document.getElementById('kpi-loans').textContent = `PKR ${loanTotal.toLocaleString()}`;
+
+            const accOptions = db.accounts.map(a => `<option value="${a.account_id}">${a.account_id} (PKR ${Number(a.balance).toLocaleString()})</option>`).join('');
+            ['txn-from-acc', 'txn-to-acc', 'loan-acc-id', 'comp-acc-id'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = accOptions;
+            });
+
+            document.getElementById('overview-recent-txns').innerHTML = db.transactions.slice(0, 8).map(t => `
+                <tr>
+                    <td class="py-2 pr-3">${t.txn_id}</td>
+                    <td class="py-2 px-3">${t.txn_type}</td>
+                    <td class="py-2 px-3">${t.from_account || '-'} → ${t.to_account || '-'}</td>
+                    <td class="py-2 px-3">PKR ${Number(t.amount).toLocaleString()}</td>
+                    <td class="py-2 px-3">${t.status}</td>
+                    <td class="py-2 pl-3 text-slate-400">${t.timestamp || ''}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('all-txns-table-body').innerHTML = db.transactions.map(t => `
+                <tr>
+                    <td class="py-2 pr-2">${t.txn_id}</td>
+                    <td class="py-2 px-2">${t.txn_type}</td>
+                    <td class="py-2 px-2">${t.from_account || '-'} → ${t.to_account || '-'}</td>
+                    <td class="py-2 px-2">PKR ${Number(t.amount).toLocaleString()}</td>
+                    <td class="py-2 px-2">${t.status}</td>
+                    <td class="py-2 pl-2 text-slate-400">${t.timestamp || ''}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('accounts-table-body').innerHTML = db.accounts.map(a => {
+                const cust = db.customers.find(c => c.customer_id === a.customer_id) || {};
+                return `
+                    <tr>
+                        <td class="py-2 pr-2 font-mono">${a.account_id}</td>
+                        <td class="py-2 px-2">${cust.full_name || a.customer_id} <span class="text-slate-400 font-mono">(${cust.cnic || ''})</span></td>
+                        <td class="py-2 px-2 font-mono">${a.branch_id} · ${a.account_type}</td>
+                        <td class="py-2 px-2 font-mono">PKR ${Number(a.balance).toLocaleString()}</td>
+                        <td class="py-2 px-2 font-mono">${a.status}</td>
+                        <td class="py-2 pl-2"><button onclick="toggleAccountFreeze('${a.account_id}')" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">${a.status === 'ACTIVE' ? 'Freeze' : 'Unfreeze'}</button></td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('loans-table-body').innerHTML = db.loans.map(l => `
+                <tr>
+                    <td class="py-2 pr-2 font-mono">${l.loan_id}</td>
+                    <td class="py-2 px-2">${l.account_id} — ${l.asset_info || l.loan_type}</td>
+                    <td class="py-2 px-2 font-mono">PKR ${Number(l.remaining).toLocaleString()}</td>
+                    <td class="py-2 px-2 font-mono">${l.status}</td>
+                    <td class="py-2 pl-2">${l.status === 'ACTIVE' ? `<button onclick="payLoanEmi('${l.loan_id}')" class="px-2 py-1 rounded bg-blue-600 text-white">Pay EMI</button>` : 'Paid'}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('complaints-table-body').innerHTML = db.complaints.map(c => `
+                <tr>
+                    <td class="py-2 pr-2 font-mono">${c.ticket_id}</td>
+                    <td class="py-2 px-2">${c.account_id} — ${c.description}</td>
+                    <td class="py-2 px-2 font-mono">${c.priority}</td>
+                    <td class="py-2 px-2 font-mono">${c.status}</td>
+                    <td class="py-2 pl-2">${c.status !== 'RESOLVED' ? `<button onclick="resolveComplaint('${c.ticket_id}')" class="px-2 py-1 rounded bg-emerald-600 text-white">Resolve</button>` : 'Done'}</td>
+                </tr>
+            `).join('');
+
+            document.getElementById('staff-table-body').innerHTML = db.staff_users.map(s => `
+                <tr>
+                    <td class="py-2 pr-2"><strong>${s.full_name}</strong> <span class="text-slate-400 font-mono">(${s.email})</span></td>
+                    <td class="py-2 px-2">
+                        <select onchange="moveStaffMember('${s.staff_id}', 'role', this.value)" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">
+                            ${['TELLER', 'MANAGER', 'AUDITOR', 'SYS_DBA'].map(r => `<option value="${r}" ${s.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="py-2 px-2">
+                        <select onchange="moveStaffMember('${s.staff_id}', 'branch_id', this.value)" class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">
+                            ${['HQ-KHI', 'BR-KHI-01', 'BR-LHR-02', 'BR-ISB-03'].map(b => `<option value="${b}" ${s.branch_id === b ? 'selected' : ''}>${b}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="py-2 pl-2">
+                        <button onclick="removeStaffMember('${s.staff_id}')" class="px-2 py-1 rounded bg-rose-500/15 text-rose-500 hover:bg-rose-500/25">Remove</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            document.getElementById('audit-table-body').innerHTML = db.audit_logs.map(a => `
+                <tr>
+                    <td class="py-2 pr-2">${a.log_id}</td>
+                    <td class="py-2 px-2">${a.event}</td>
+                    <td class="py-2 px-2">${a.table}</td>
+                    <td class="py-2 px-2">${a.actor}</td>
+                    <td class="py-2 px-2">${a.details}</td>
+                    <td class="py-2 pl-2 text-slate-400">${a.timestamp}</td>
+                </tr>
+            `).join('');
+
+            renderCharts();
+            renderExtendedBanking();
+            updateOfflineBanner();
+        }
+
+        function renderCharts() {
+            const cashCanvas = document.getElementById('cashflowChart');
+            const loanCanvas = document.getElementById('loanPieChart');
+            if (!cashCanvas || !loanCanvas) return;
+
+            const committed = (db.transactions || []).filter(t => String(t.status).toUpperCase() === 'COMMITTED');
+            const totals = new Map();
+            committed.forEach(t => {
+                const type = String(t.txn_type || 'OTHER').replaceAll('_', ' ');
+                totals.set(type, (totals.get(type) || 0) + Math.max(0, Number(t.amount) || 0));
+            });
+            const txnLabels = [...totals.keys()];
+            const txnValues = [...totals.values()];
+            const activeLoans = (db.loans || []).filter(l => String(l.status || 'ACTIVE').toUpperCase() !== 'CLOSED');
+            const loanTotals = new Map();
+            activeLoans.forEach(l => {
+                const type = String(l.loan_type || 'OTHER').replaceAll('_', ' ');
+                loanTotals.set(type, (loanTotals.get(type) || 0) + Math.max(0, Number(l.remaining) || 0));
+            });
+            const loanLabels = [...loanTotals.keys()];
+            const loanValues = [...loanTotals.values()];
+            const cashEmpty = document.getElementById('cashflow-empty');
+            const loanEmpty = document.getElementById('loan-empty');
+            if (cashEmpty) cashEmpty.classList.toggle('hidden', txnValues.some(v => v > 0));
+            if (loanEmpty) loanEmpty.classList.toggle('hidden', loanValues.some(v => v > 0));
+
+            // Destroy before recreating so repeated refreshes never leave duplicate Chart.js instances.
+            if (cashflowChartInstance) { cashflowChartInstance.destroy(); cashflowChartInstance = null; }
+            if (loanPieChartInstance) { loanPieChartInstance.destroy(); loanPieChartInstance = null; }
+            const dark = document.documentElement.classList.contains('dark');
+            const textColor = dark ? '#b8c5d8' : '#526176';
+            const gridColor = dark ? 'rgba(148,163,184,.13)' : 'rgba(148,163,184,.20)';
+            const palette = ['#2f6fbd','#18a582','#e3a23b','#8068c9','#d36c79','#4e9bb5','#78879b'];
+
+            if (typeof Chart !== 'undefined') {
+                cashflowChartInstance = new Chart(cashCanvas.getContext('2d'), {
+                    type: 'bar',
+                    data: { labels: txnLabels, datasets: [{ label: 'Transaction value', data: txnValues,
+                        backgroundColor: txnLabels.map((_,i) => palette[i % palette.length]), borderRadius: 5,
+                        maxBarThickness: 46 }] },
+                    options: { responsive: true, maintainAspectRatio: false, animation: { duration: 350 },
+                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` PKR ${Number(c.raw).toLocaleString()}` } } },
+                        scales: { x: { ticks: { color: textColor }, grid: { display: false } },
+                            y: { beginAtZero: true, ticks: { color: textColor, callback: v => Number(v).toLocaleString() }, grid: { color: gridColor } } } }
+                });
+                loanPieChartInstance = new Chart(loanCanvas.getContext('2d'), {
+                    type: 'doughnut',
+                    data: { labels: loanLabels, datasets: [{ data: loanValues, backgroundColor: loanLabels.map((_,i) => palette[i % palette.length]),
+                        borderColor: dark ? '#111c2e' : '#fff', borderWidth: 3, hoverOffset: 5 }] },
+                    options: { responsive: true, maintainAspectRatio: false, cutout: '68%', animation: { duration: 350 },
+                        plugins: { legend: { position: 'bottom', labels: { color: textColor, usePointStyle: true, pointStyle: 'circle', padding: 16, boxWidth: 7, font: { size: 10 } },
+                            tooltip: { callbacks: { label: c => ` ${c.label}: PKR ${Number(c.raw).toLocaleString()}` } } } } }
+                });
+            } else {
+                // Graceful fallback when the Chart.js CDN is unavailable (e.g. offline demo).
+                const drawBars = (canvas, labels, values) => {
+                    const ctx = canvas.getContext('2d'); const dpr = window.devicePixelRatio || 1;
+                    const w = canvas.clientWidth || 600, h = canvas.clientHeight || 260;
+                    canvas.width = w*dpr; canvas.height = h*dpr; ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,h);
+                    const max = Math.max(1,...values), left=42, bottom=28, top=12, usable=h-top-bottom;
+                    ctx.strokeStyle=gridColor; ctx.fillStyle=textColor; ctx.font='10px Inter, sans-serif';
+                    for(let i=0;i<4;i++){const y=top+usable*i/3;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-8,y);ctx.stroke();}
+                    const slot=(w-left-12)/Math.max(1,labels.length), bw=Math.min(42,slot*.55);
+                    values.forEach((v,i)=>{const bh=usable*v/max,x=left+i*slot+(slot-bw)/2,y=top+usable-bh;ctx.fillStyle=palette[i%palette.length];ctx.fillRect(x,y,bw,bh);ctx.fillStyle=textColor;ctx.textAlign='center';ctx.fillText(labels[i]||'',x+bw/2,h-8);});
+                };
+                drawBars(cashCanvas,txnLabels,txnValues);
+                const ctx=loanCanvas.getContext('2d'),dpr=window.devicePixelRatio||1,w=loanCanvas.clientWidth||300,h=loanCanvas.clientHeight||260;
+                loanCanvas.width=w*dpr;loanCanvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+                const total=loanValues.reduce((a,b)=>a+b,0);let angle=-Math.PI/2;
+                if(total>0)loanValues.forEach((v,i)=>{const next=angle+v/total*Math.PI*2;ctx.beginPath();ctx.arc(w/2,h/2,Math.min(w,h)*.34,angle,next);ctx.lineWidth=Math.min(w,h)*.14;ctx.strokeStyle=palette[i%palette.length];ctx.stroke();angle=next;});
+            }
+        }
+
+        switchTab('overview');
+        syncFromPythonSQLite();
+        refreshAllViews();
+    </script>
+</body>
+</html>
